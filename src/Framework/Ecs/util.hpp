@@ -3,131 +3,117 @@
 #include <cassert>
 #include <iterator>
 #include <limits>
-#include <type_traits>
 #include <utility>
+
+#ifdef __cpp_concepts
+#include <concepts>
+#else
+#include <type_traits>
+#endif
 
 #define assertm(msg, expr) assert(((void)msg, (expr)))
 
+// ÅĞ¶ÏÊÇ·ñÖ§³Öconcept
+#ifdef __cpp_concepts
+
 namespace ecs::util {
+// Í¨¹ıconceptÖØĞ´°æ±¾
+
+/**
+ * Ä£°å¹¤¾ß:
+ * -----
+ * try_underlying_type:
+ * underlying_typeµÄ°²È«°æ±¾,¶ÔÓÚÃ¶¾ÙÀàĞÍ·µ»Øµ×²ã»ù´¡ÀàĞÍ£¬¶ÔÓÚ·ÇÃ¶¾ÙÀàĞÍÔò·µ»Ø×ÔÉíÀàĞÍ
+ * -----
+ * is_iterator:
+ * ÀàĞÍ¼ì²éÄ£°å,¼ì²é´«ÈëÀàĞÍÊÇ·ñÎªµü´úÆ÷
+ * -----
+ *
+ *
+ */
 
 // Primary template.
 ///
+template <typename T, typename Original_T = std::remove_cv_t<T>>
+concept enum_like = std::is_enum_v<Original_T>;
 
 /**
- * @brief åŸºç¡€ç±»å‹æå–æ¨¡æ¿
- * @details ç”¨äºå®‰å…¨åœ°è·å–æšä¸¾ç±»å‹çš„åº•å±‚åŸºç¡€ç±»å‹ï¼Œå¯¹äºéæšä¸¾ç±»å‹åˆ™è¿”å›è‡ªèº«ç±»å‹
- * @tparam T å¾…æå–çš„ç±»å‹
- * @tparam è¾…åŠ©çš„SFINAEå‚æ•°ï¼Œé»˜è®¤void
- */
-template <typename T, typename = void>
-struct try_underlying_type;
-
-/**
- * @brief éæšä¸¾ç±»å‹çš„ç‰¹åŒ–ç‰ˆæœ¬
- * @tparam T éæšä¸¾ç±»å‹
+ * @brief ·ÇÃ¶¾ÙÀàĞÍ°æ±¾
+ * @tparam T ·ÇÃ¶¾ÙÀàĞÍ
  */
 template <typename T>
-struct try_underlying_type<T, std::enable_if_t<!std::is_enum_v<T>, T>>
+struct try_underlying_type
 {
-  using Type = T;  ///< ç›´æ¥ä½¿ç”¨åŸç±»å‹
+  using Type = T;  //< Ö±½ÓÊ¹ÓÃÔ­ÀàĞÍ
+};
+
+template <enum_like T>
+struct try_underlying_type<T>
+{
+  using Type = std::underlying_type_t<T>;
 };
 
 /**
- * @brief æšä¸¾ç±»å‹çš„ç‰¹åŒ–ç‰ˆæœ¬
- * @tparam T æšä¸¾ç±»å‹
- */
-template <typename T>
-struct try_underlying_type<T, std::enable_if_t<std::is_enum_v<T>, T>>
-{
-  using Type = std::underlying_type_t<T>;  ///< ä½¿ç”¨åº•å±‚ç±»å‹
-};
-
-/**
- * @brief ç±»å‹æå–çš„ä¾¿æ·åˆ«å
- * @tparam T å¾…æå–çš„ç±»å‹
+ * @brief ÀàĞÍÌáÈ¡µÄ±ã½İ±ğÃû
+ * @tparam T ´ıÌáÈ¡µÄÀàĞÍ
  */
 template <typename T>
 using try_underlying_type_t = typename try_underlying_type<T>::Type;
 
 /**
- * @brief è¿­ä»£å™¨ç±»å‹ç‰¹å¾æ£€æŸ¥æ¨¡æ¿
- * @tparam Iter å¾…æ£€æŸ¥çš„ç±»å‹
- * @tparam SFINAEè¾…åŠ©å‚æ•°
+ * @brief µü´úÆ÷ÀàĞÍÌØÕ÷¼ì²éÄ£°å
+ * @tparam Iter ´ı¼ì²éµÄÀàĞÍ
  */
-template <typename Iter, typename = void>
-struct is_iterator : std::false_type
-{
+template <typename Iter>
+concept is_iterator = requires {
+  typename std::iterator_traits<Iter>::value_type;
+  typename std::iterator_traits<Iter>::iterator_category;
+  typename std::iterator_traits<Iter>::difference_type;
+  typename std::iterator_traits<Iter>::pointer;
+  typename std::iterator_traits<Iter>::reference;
 };
 
 /**
- * @brief æ»¡è¶³è¿­ä»£å™¨ç‰¹å¾çš„ç‰¹åŒ–ç‰ˆæœ¬
- * @tparam Iter å…·æœ‰å®Œæ•´è¿­ä»£å™¨ç‰¹å¾çš„ç±»å‹
+ * @brief µü´úÆ÷¼ì²éµÄ±àÒëÊ±³£Á¿,¼æÈİĞÔÄ£°å
+ * @tparam Iter ´ı¼ì²éµÄÀàĞÍ
  */
 template <typename Iter>
-struct is_iterator<
-    Iter, std::void_t<typename std::iterator_traits<Iter>::value_type,
-                      typename std::iterator_traits<Iter>::iterator_category,
-                      typename std::iterator_traits<Iter>::difference_type,
-                      typename std::iterator_traits<Iter>::pointer,
-                      typename std::iterator_traits<Iter>::reference>>
-    : std::true_type
-{
+constexpr bool is_iterator_v = is_iterator<Iter>;
+
+/**
+ * @brief ÓĞĞ§µü´úÆ÷µÄÌØ»¯°æ±¾
+ * @details ¼ì²éµü´úÆ÷ÊÇ·ñÖ§³Ö»ù±¾²Ù×÷£º½âÒıÓÃ¡¢µİÔö¡¢±È½Ï
+ * @tparam Iter Âú×ã²Ù×÷ÒªÇóµÄµü´úÆ÷ÀàĞÍ
+ */
+template <typename Iter>
+concept is_valid_iterator = is_iterator<Iter> && requires(Iter it) {
+  *it;
+  ++it;
+  it++;
+  it != it;
+  std::is_convertible_v<typename std::iterator_traits<Iter>::iterator_category*,
+                        std::input_iterator_tag*>;
 };
 
 /**
- * @brief è¿­ä»£å™¨æ£€æŸ¥çš„ç¼–è¯‘æ—¶å¸¸é‡
- * @tparam Iter å¾…æ£€æŸ¥çš„ç±»å‹
+ * @brief µü´úÆ÷ÓĞĞ§ĞÔ¼ì²éµÄ±àÒëÊ±³£Á¿,¼æÈİĞÔÄ£°å
+ * @tparam Iter ´ı¼ì²éµÄµü´úÆ÷ÀàĞÍ
  */
 template <typename Iter>
-inline constexpr bool is_iterator_v = is_iterator<Iter>::value;
+inline constexpr bool is_valid_iterator_v = is_valid_iterator<Iter>;
 
 /**
- * @brief è¿­ä»£å™¨æœ‰æ•ˆæ€§æ£€æŸ¥æ¨¡æ¿
- * @tparam Iter å¾…æ£€æŸ¥çš„è¿­ä»£å™¨ç±»å‹
- * @tparam SFINAEè¾…åŠ©å‚æ•°
- */
-template <typename Iter, typename = void>
-struct is_valid_iterator : std::false_type
-{
-};
-
-/**
- * @brief æœ‰æ•ˆè¿­ä»£å™¨çš„ç‰¹åŒ–ç‰ˆæœ¬
- * @details æ£€æŸ¥è¿­ä»£å™¨æ˜¯å¦æ”¯æŒåŸºæœ¬æ“ä½œï¼šè§£å¼•ç”¨ã€é€’å¢ã€æ¯”è¾ƒ
- * @tparam Iter æ»¡è¶³æ“ä½œè¦æ±‚çš„è¿­ä»£å™¨ç±»å‹
- */
-template <typename Iter>
-struct is_valid_iterator<
-    Iter, std::void_t<
-              std::enable_if_t<is_iterator_v<Iter>, Iter>,
-              std::is_convertible<
-                  typename std::iterator_traits<Iter>::iterator_category*,
-                  std::input_iterator_tag*>,
-              decltype(*std::declval<Iter>()), decltype(++std::declval<Iter>()),
-              decltype(std::declval<Iter>() != std::declval<Iter>())>>
-    : std::true_type
-{
-};
-
-/**
- * @brief è¿­ä»£å™¨æœ‰æ•ˆæ€§æ£€æŸ¥çš„ç¼–è¯‘æ—¶å¸¸é‡
- * @tparam Iter å¾…æ£€æŸ¥çš„è¿­ä»£å™¨ç±»å‹
- */
-template <typename Iter>
-inline constexpr bool is_valid_iterator_v = is_valid_iterator<Iter>::value;
-
-/**
- * @brief ç”¨äºSFINAEçš„è¿­ä»£å™¨æœ‰æ•ˆæ€§ç±»å‹åˆ«å
- * @tparam Iter è¿­ä»£å™¨ç±»å‹
+ * @brief ÓÃÓÚSFINAEµÄµü´úÆ÷ÓĞĞ§ĞÔÀàĞÍ±ğÃû
+ * @tparam Iter µü´úÆ÷ÀàĞÍ
  */
 template <typename Iter>
 using is_valid_iterator_t = std::enable_if_t<is_valid_iterator_v<Iter>>;
 
 /**
- * @brief è¿­ä»£å™¨ç±»å‹ç­‰ä»·æ€§æ£€æŸ¥æ¨¡æ¿
- * @tparam Iter_Form_ æºè¿­ä»£å™¨ç±»å‹
- * @tparam Iter_To_ ç›®æ ‡è¿­ä»£å™¨ç±»å‹
- * @tparam SFINAEè¾…åŠ©å‚æ•°
+ * @brief µü´úÆ÷ÀàĞÍµÈ¼ÛĞÔ¼ì²éÄ£°å
+ * @tparam Iter_Form_ Ô´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To_ Ä¿±êµü´úÆ÷ÀàĞÍ
+ * @tparam SFINAE¸¨Öú²ÎÊı
  */
 template <typename Iter_Form_, typename Iter_To_, typename = void>
 struct is_equal_iterator : std::false_type
@@ -135,9 +121,9 @@ struct is_equal_iterator : std::false_type
 };
 
 /**
- * @brief è¿­ä»£å™¨ç±»å‹å…¼å®¹çš„ç‰¹åŒ–ç‰ˆæœ¬
- * @tparam Iter_Form_ å¯è½¬æ¢ä¸ºç›®æ ‡ç±»å‹çš„æºè¿­ä»£å™¨ç±»å‹
- * @tparam Iter_To_ ç›®æ ‡è¿­ä»£å™¨ç±»å‹
+ * @brief µü´úÆ÷ÀàĞÍ¼æÈİµÄÌØ»¯°æ±¾
+ * @tparam Iter_Form_ ¿É×ª»»ÎªÄ¿±êÀàĞÍµÄÔ´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To_ Ä¿±êµü´úÆ÷ÀàĞÍ
  */
 template <typename Iter_Form_, typename Iter_To_>
 struct is_equal_iterator<
@@ -150,50 +136,50 @@ struct is_equal_iterator<
 };
 
 /**
- * @brief è¿­ä»£å™¨ç±»å‹ç­‰ä»·æ€§æ£€æŸ¥çš„ç¼–è¯‘æ—¶å¸¸é‡
- * @tparam Iter_Form æºè¿­ä»£å™¨ç±»å‹
- * @tparam Iter_To ç›®æ ‡è¿­ä»£å™¨ç±»å‹
+ * @brief µü´úÆ÷ÀàĞÍµÈ¼ÛĞÔ¼ì²éµÄ±àÒëÊ±³£Á¿
+ * @tparam Iter_Form Ô´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To Ä¿±êµü´úÆ÷ÀàĞÍ
  */
 template <typename Iter_Form, typename Iter_To>
 inline constexpr bool is_equal_iterator_v =
     is_equal_iterator<Iter_Form, Iter_To>::value;
 
 /**
- * @brief ç”¨äºSFINAEçš„è¿­ä»£å™¨ç±»å‹ç­‰ä»·æ€§ç±»å‹åˆ«å
- * @tparam Iter_Form æºè¿­ä»£å™¨ç±»å‹
- * @tparam Iter_To ç›®æ ‡è¿­ä»£å™¨ç±»å‹
+ * @brief ÓÃÓÚSFINAEµÄµü´úÆ÷ÀàĞÍµÈ¼ÛĞÔÀàĞÍ±ğÃû
+ * @tparam Iter_Form Ô´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To Ä¿±êµü´úÆ÷ÀàĞÍ
  */
 template <typename Iter_Form, typename Iter_To>
 using is_equal_iterator_t =
     std::enable_if_t<is_equal_iterator_v<Iter_Form, Iter_To>>;
 
 /**
- * @brief ç±»å‹ç›¸åŒæ€§æ£€æŸ¥çš„SFINAEè¾…åŠ©ç±»å‹
- * @tparam Type_1_ ç¬¬ä¸€ä¸ªç±»å‹
- * @tparam Type_2_ ç¬¬äºŒä¸ªç±»å‹
+ * @brief ÀàĞÍÏàÍ¬ĞÔ¼ì²éµÄSFINAE¸¨ÖúÀàĞÍ
+ * @tparam Type_1_ µÚÒ»¸öÀàĞÍ
+ * @tparam Type_2_ µÚ¶ş¸öÀàĞÍ
  */
 template <typename Type_1_, typename Type_2_>
 using is_same_t = std::enable_if_t<std::is_same_v<Type_1_, Type_2_>>;
 
 /**
- * @brief æ•´æ•°ç±»å‹æœ€å¤§å€¼å¸¸é‡æ¨¡æ¿
- * @tparam T æ•´æ•°ç±»å‹ï¼Œé€šè¿‡SFINAEé™åˆ¶
+ * @brief ÕûÊıÀàĞÍ×î´óÖµ³£Á¿Ä£°å
+ * @tparam T ÕûÊıÀàĞÍ£¬Í¨¹ıSFINAEÏŞÖÆ
  */
 template <typename T, typename = std::enable_if_t<std::is_integral_v<T>>>
 inline constexpr T max = std::numeric_limits<T>::max();
 
 /**
- * @brief æ£€æŸ¥ç›¸é‚»ç±»å‹å¯¹æ˜¯å¦ç›¸åŒçš„è¾…åŠ©å‡½æ•°æ¨¡æ¿
+ * @brief ¼ì²éÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬µÄ¸¨Öúº¯ÊıÄ£°å
  *
- * è¯¥å‡½æ•°é€šè¿‡å…ƒç»„å’Œç´¢å¼•åºåˆ—å±•å¼€ï¼Œåœ¨ç¼–è¯‘æ—¶æ£€æŸ¥æ‰€æœ‰ç›¸é‚»çš„ä¸¤ä¸ªç±»å‹æ˜¯å¦ç›¸åŒã€‚
- * ä½¿ç”¨æŠ˜å è¡¨è¾¾å¼å’Œstd::tuple_element_tæ¥è·å–æ¯å¯¹ç±»å‹å¹¶è¿›è¡Œæ¯”è¾ƒã€‚
+ * ¸Ãº¯ÊıÍ¨¹ıÔª×éºÍË÷ÒıĞòÁĞÕ¹¿ª£¬ÔÚ±àÒëÊ±¼ì²éËùÓĞÏàÁÚµÄÁ½¸öÀàĞÍÊÇ·ñÏàÍ¬¡£
+ * Ê¹ÓÃÕÛµş±í´ïÊ½ºÍstd::tuple_element_tÀ´»ñÈ¡Ã¿¶ÔÀàĞÍ²¢½øĞĞ±È½Ï¡£
  *
- * @tparam T ç¬¬ä¸€ä¸ªç±»å‹
- * @tparam T1 ç¬¬äºŒä¸ªç±»å‹
- * @tparam Ts å‰©ä½™çš„ç±»å‹å‚æ•°åŒ…
- * @tparam U ç´¢å¼•åºåˆ—çš„ç´¢å¼•å€¼ï¼ˆéç±»å‹æ¨¡æ¿å‚æ•°åŒ…ï¼‰
- * @param seq ç´¢å¼•åºåˆ—ï¼Œç”¨äºå±•å¼€æ£€æŸ¥æ¯å¯¹ç±»å‹
- * @return bool æ‰€æœ‰ç›¸é‚»ç±»å‹å¯¹æ˜¯å¦ç›¸åŒ
+ * @tparam T µÚÒ»¸öÀàĞÍ
+ * @tparam T1 µÚ¶ş¸öÀàĞÍ
+ * @tparam Ts Ê£ÓàµÄÀàĞÍ²ÎÊı°ü
+ * @tparam U Ë÷ÒıĞòÁĞµÄË÷ÒıÖµ£¨·ÇÀàĞÍÄ£°å²ÎÊı°ü£©
+ * @param seq Ë÷ÒıĞòÁĞ£¬ÓÃÓÚÕ¹¿ª¼ì²éÃ¿¶ÔÀàĞÍ
+ * @return bool ËùÓĞÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬
  */
 template <typename T, typename T1, typename... Ts, std::size_t... U>
 bool check_adjacent_pairs(std::index_sequence<U...>)
@@ -206,21 +192,21 @@ bool check_adjacent_pairs(std::index_sequence<U...>)
 }
 
 /**
- * @brief æ£€æŸ¥æ‰€æœ‰ç›¸é‚»çš„ä¸¤ä¸ªç±»å‹æ˜¯å¦ç›¸åŒçš„æ¨¡æ¿ç»“æ„ä½“
+ * @brief ¼ì²éËùÓĞÏàÁÚµÄÁ½¸öÀàĞÍÊÇ·ñÏàÍ¬µÄÄ£°å½á¹¹Ìå
  *
- * è¯¥ç»“æ„ä½“ç”¨äºåœ¨ç¼–è¯‘æ—¶æ£€æŸ¥æ‰€æœ‰ç›¸é‚»çš„ä¸¤ä¸ªæ¨¡æ¿å‚æ•°ç±»å‹æ˜¯å¦ç›¸åŒã€‚
- * è¦æ±‚å‚æ•°ä¸ªæ•°ä¸ºå¶æ•°ï¼ˆé™¤äº†0å’Œ1ä¸ªå‚æ•°çš„æƒ…å†µå¤–ï¼‰ï¼Œé€šè¿‡é€’å½’å’Œæ¨¡æ¿å…ƒç¼–ç¨‹å®ç°ã€‚
+ * ¸Ã½á¹¹ÌåÓÃÓÚÔÚ±àÒëÊ±¼ì²éËùÓĞÏàÁÚµÄÁ½¸öÄ£°å²ÎÊıÀàĞÍÊÇ·ñÏàÍ¬¡£
+ * ÒªÇó²ÎÊı¸öÊıÎªÅ¼Êı£¨³ıÁË0ºÍ1¸ö²ÎÊıµÄÇé¿öÍâ£©£¬Í¨¹ıµİ¹éºÍÄ£°åÔª±à³ÌÊµÏÖ¡£
  *
- * @tparam Ts è¦æ£€æŸ¥çš„ç±»å‹åˆ—è¡¨
+ * @tparam Ts Òª¼ì²éµÄÀàĞÍÁĞ±í
  */
 template <typename... Ts>
 struct all_both_same;
 
 /**
- * @brief ç©ºå‚æ•°åŒ…çš„ç‰¹åŒ–ç‰ˆæœ¬ï¼Œç»§æ‰¿std::true_type
+ * @brief ¿Õ²ÎÊı°üµÄÌØ»¯°æ±¾£¬¼Ì³Ğstd::true_type
  *
- * å½“æ²¡æœ‰ç±»å‹å‚æ•°æ—¶ï¼Œè§†ä¸ºç©ºç±»å‹ä¸ç©ºç±»å‹æ¯”è¾ƒï¼Œç»“æœç›¸åŒã€‚
- * è¿™ç§æƒ…å†µæ»¡è¶³"æ‰€æœ‰ç›¸é‚»å¯¹ç›¸åŒ"çš„æ¡ä»¶ã€‚
+ * µ±Ã»ÓĞÀàĞÍ²ÎÊıÊ±£¬ÊÓÎª¿ÕÀàĞÍÓë¿ÕÀàĞÍ±È½Ï£¬½á¹ûÏàÍ¬¡£
+ * ÕâÖÖÇé¿öÂú×ã"ËùÓĞÏàÁÚ¶ÔÏàÍ¬"µÄÌõ¼ş¡£
  */
 template <>
 struct all_both_same<> : std::true_type
@@ -228,10 +214,10 @@ struct all_both_same<> : std::true_type
 };
 
 /**
- * @brief å•ä¸ªç±»å‹å‚æ•°çš„ç‰¹åŒ–ç‰ˆæœ¬ï¼Œç»§æ‰¿std::false_type
+ * @brief µ¥¸öÀàĞÍ²ÎÊıµÄÌØ»¯°æ±¾£¬¼Ì³Ğstd::false_type
  *
- * å•ä¸ªç±»å‹å‚æ•°è¢«è§†ä¸ºä¸ä¸€ä¸ªç©ºç±»å‹è¿›è¡Œæ¯”è¾ƒã€‚
- * ç”±äºä»»ä½•éç©ºç±»å‹ä¸ç©ºç±»å‹éƒ½ä¸ç›¸åŒï¼Œå› æ­¤ä¸æ»¡è¶³æ¡ä»¶ã€‚
+ * µ¥¸öÀàĞÍ²ÎÊı±»ÊÓÎªÓëÒ»¸ö¿ÕÀàĞÍ½øĞĞ±È½Ï¡£
+ * ÓÉÓÚÈÎºÎ·Ç¿ÕÀàĞÍÓë¿ÕÀàĞÍ¶¼²»ÏàÍ¬£¬Òò´Ë²»Âú×ãÌõ¼ş¡£
  */
 template <typename T>
 struct all_both_same<T> : std::false_type
@@ -239,24 +225,24 @@ struct all_both_same<T> : std::false_type
 };
 
 /**
- * @brief ä¸¤ä¸ªåŠä»¥ä¸Šç±»å‹å‚æ•°çš„ä¸»æ¨¡æ¿
+ * @brief Á½¸ö¼°ÒÔÉÏÀàĞÍ²ÎÊıµÄÖ÷Ä£°å
  *
- * é€šè¿‡é€’å½’æ£€æŸ¥ç›¸é‚»çš„ä¸¤ä¸ªç±»å‹æ˜¯å¦ç›¸åŒæ¥ç¡®å®šç»“æœã€‚
+ * Í¨¹ıµİ¹é¼ì²éÏàÁÚµÄÁ½¸öÀàĞÍÊÇ·ñÏàÍ¬À´È·¶¨½á¹û¡£
  *
- * @tparam T ç¬¬ä¸€ä¸ªç±»å‹
- * @tparam T1 ç¬¬äºŒä¸ªç±»å‹
- * @tparam Ts å‰©ä½™çš„ç±»å‹å‚æ•°åŒ…
+ * @tparam T µÚÒ»¸öÀàĞÍ
+ * @tparam T1 µÚ¶ş¸öÀàĞÍ
+ * @tparam Ts Ê£ÓàµÄÀàĞÍ²ÎÊı°ü
  */
 template <typename T, typename T1, typename... Ts>
 struct all_both_same<T, T1, Ts...>
 {
 private:
   /**
-   * @brief æ£€æŸ¥ç›¸é‚»ç±»å‹å¯¹æ˜¯å¦ç›¸åŒçš„æ ¸å¿ƒæ–¹æ³•
+   * @brief ¼ì²éÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬µÄºËĞÄ·½·¨
    *
-   * ä½¿ç”¨é™æ€æ–­è¨€ç¡®ä¿å‚æ•°ä¸ªæ•°ä¸ºå¶æ•°ï¼Œç„¶åé€’å½’æ£€æŸ¥æ¯å¯¹ç›¸é‚»ç±»å‹ã€‚
+   * Ê¹ÓÃ¾²Ì¬¶ÏÑÔÈ·±£²ÎÊı¸öÊıÎªÅ¼Êı£¬È»ºóµİ¹é¼ì²éÃ¿¶ÔÏàÁÚÀàĞÍ¡£
    *
-   * @return constexpr bool æ‰€æœ‰ç›¸é‚»ç±»å‹å¯¹æ˜¯å¦ç›¸åŒ
+   * @return constexpr bool ËùÓĞÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬
    */
   static constexpr bool check_pairs()
   {
@@ -277,4 +263,372 @@ public:
   static constexpr bool value = check_pairs();
 };
 
+using std::false_type;
+using std::true_type;
+using std::tuple_size;
+using std::void_t;
+
+template <typename T, typename = void>
+struct is_tuple : false_type
+{
+};
+
+template <typename T>
+struct is_tuple<T, void_t<decltype(tuple_size<T>::value)>> : true_type
+{
+};
+
+template <typename T>
+static constexpr bool is_tuple_v = is_tuple<T>::value;
+
+using std::disjunction;
+using std::enable_if_t;
+using std::is_same;
+using std::tuple;
+
+template <typename Original, typename... Ts>
+struct has_same : disjunction<is_same<Original, Ts>...>
+{
+};
+/* //todo A support for tuple
+template <typename Original, typename Tuple,typename
+=enable_if_t<is_tuple_v<Tuple>>> struct has_same<Original,>
+{
+
+};
+*/
+template <typename Original, typename... Ts>
+static constexpr bool has_same_v = has_same<Original, Ts...>::value;
+
 }  // namespace ecs::util
+
+#else
+namespace ecs::util {
+
+#define DEFINE_CONTAINER_MUST_ALIAS(ELEMENT_T) \
+  using value_type = ELEMENT_T;                \
+  using reference = ELEMENT_T&;                \
+  using const_reference = const ELEMENT_T&;    \
+  using iterator = ELEMENT_T*;                 \
+  using const_iterator = const ELEMENT_T*;
+
+/**
+ * Ä£°å¹¤¾ß:
+ * -----
+ * try_underlying_type:
+ * underlying_typeµÄ°²È«°æ±¾,¶ÔÓÚÃ¶¾ÙÀàĞÍ·µ»Øµ×²ã»ù´¡ÀàĞÍ£¬¶ÔÓÚ·ÇÃ¶¾ÙÀàĞÍÔò·µ»Ø×ÔÉíÀàĞÍ
+ * -----
+ * is_iterator:
+ * ÀàĞÍ¼ì²éÄ£°å,¼ì²é´«ÈëÀàĞÍÊÇ·ñÎªµü´úÆ÷
+ * -----
+ *
+ *
+ */
+
+// Primary template.
+///
+
+/**
+ * @brief »ù´¡ÀàĞÍÌáÈ¡Ä£°å
+ * @details ÓÃÓÚ°²È«µØ»ñÈ¡Ã¶¾ÙÀàĞÍµÄµ×²ã»ù´¡ÀàĞÍ£¬¶ÔÓÚ·ÇÃ¶¾ÙÀàĞÍÔò·µ»Ø×ÔÉíÀàĞÍ
+ * @tparam T ´ıÌáÈ¡µÄÀàĞÍ
+ * @tparam ¸¨ÖúµÄSFINAE²ÎÊı£¬Ä¬ÈÏvoid
+ */
+template <typename T, typename = void>
+struct try_underlying_type;
+
+/**
+ * @brief ·ÇÃ¶¾ÙÀàĞÍµÄÌØ»¯°æ±¾
+ * @tparam T ·ÇÃ¶¾ÙÀàĞÍ
+ */
+template <typename T>
+struct try_underlying_type<T, std::enable_if_t<!std::is_enum_v<T>, T>>
+{
+  using Type = T;  ///< Ö±½ÓÊ¹ÓÃÔ­ÀàĞÍ
+};
+
+/**
+ * @brief Ã¶¾ÙÀàĞÍµÄÌØ»¯°æ±¾
+ * @tparam T Ã¶¾ÙÀàĞÍ
+ */
+template <typename T>
+struct try_underlying_type<T, std::enable_if_t<std::is_enum_v<T>, T>>
+{
+  using Type = std::underlying_type_t<T>;  ///< Ê¹ÓÃµ×²ãÀàĞÍ
+};
+
+/**
+ * @brief ÀàĞÍÌáÈ¡µÄ±ã½İ±ğÃû
+ * @tparam T ´ıÌáÈ¡µÄÀàĞÍ
+ */
+template <typename T>
+using try_underlying_type_t = typename try_underlying_type<T>::Type;
+
+/**
+ * @brief µü´úÆ÷ÀàĞÍÌØÕ÷¼ì²éÄ£°å
+ * @tparam Iter ´ı¼ì²éµÄÀàĞÍ
+ * @tparam SFINAE¸¨Öú²ÎÊı
+ */
+template <typename Iter, typename = void>
+struct is_iterator : std::false_type
+{
+};
+
+/**
+ * @brief Âú×ãµü´úÆ÷ÌØÕ÷µÄÌØ»¯°æ±¾
+ * @tparam Iter ¾ßÓĞÍêÕûµü´úÆ÷ÌØÕ÷µÄÀàĞÍ
+ */
+template <typename Iter>
+struct is_iterator<
+    Iter, std::void_t<typename std::iterator_traits<Iter>::value_type,
+                      typename std::iterator_traits<Iter>::iterator_category,
+                      typename std::iterator_traits<Iter>::difference_type,
+                      typename std::iterator_traits<Iter>::pointer,
+                      typename std::iterator_traits<Iter>::reference>>
+    : std::true_type
+{
+};
+
+/**
+ * @brief µü´úÆ÷¼ì²éµÄ±àÒëÊ±³£Á¿
+ * @tparam Iter ´ı¼ì²éµÄÀàĞÍ
+ */
+template <typename Iter>
+inline constexpr bool is_iterator_v = is_iterator<Iter>::value;
+
+/**
+ * @brief µü´úÆ÷ÓĞĞ§ĞÔ¼ì²éÄ£°å
+ * @tparam Iter ´ı¼ì²éµÄµü´úÆ÷ÀàĞÍ
+ * @tparam SFINAE¸¨Öú²ÎÊı
+ */
+template <typename Iter, typename = void>
+struct is_valid_iterator : std::false_type
+{
+};
+
+/**
+ * @brief ÓĞĞ§µü´úÆ÷µÄÌØ»¯°æ±¾
+ * @details ¼ì²éµü´úÆ÷ÊÇ·ñÖ§³Ö»ù±¾²Ù×÷£º½âÒıÓÃ¡¢µİÔö¡¢±È½Ï
+ * @tparam Iter Âú×ã²Ù×÷ÒªÇóµÄµü´úÆ÷ÀàĞÍ
+ */
+template <typename Iter>
+struct is_valid_iterator<
+    Iter, std::void_t<
+              std::enable_if_t<is_iterator_v<Iter>, Iter>,
+              std::is_convertible<
+                  typename std::iterator_traits<Iter>::iterator_category*,
+                  std::input_iterator_tag*>,
+              decltype(*std::declval<Iter>()), decltype(++std::declval<Iter>()),
+              decltype(std::declval<Iter>() != std::declval<Iter>())>>
+    : std::true_type
+{
+};
+
+/**
+ * @brief µü´úÆ÷ÓĞĞ§ĞÔ¼ì²éµÄ±àÒëÊ±³£Á¿
+ * @tparam Iter ´ı¼ì²éµÄµü´úÆ÷ÀàĞÍ
+ */
+template <typename Iter>
+inline constexpr bool is_valid_iterator_v = is_valid_iterator<Iter>::value;
+
+/**
+ * @brief ÓÃÓÚSFINAEµÄµü´úÆ÷ÓĞĞ§ĞÔÀàĞÍ±ğÃû
+ * @tparam Iter µü´úÆ÷ÀàĞÍ
+ */
+template <typename Iter>
+using is_valid_iterator_t = std::enable_if_t<is_valid_iterator_v<Iter>>;
+
+/**
+ * @brief µü´úÆ÷ÀàĞÍµÈ¼ÛĞÔ¼ì²éÄ£°å
+ * @tparam Iter_Form_ Ô´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To_ Ä¿±êµü´úÆ÷ÀàĞÍ
+ * @tparam SFINAE¸¨Öú²ÎÊı
+ */
+template <typename Iter_Form_, typename Iter_To_, typename = void>
+struct is_equal_iterator : std::false_type
+{
+};
+
+/**
+ * @brief µü´úÆ÷ÀàĞÍ¼æÈİµÄÌØ»¯°æ±¾
+ * @tparam Iter_Form_ ¿É×ª»»ÎªÄ¿±êÀàĞÍµÄÔ´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To_ Ä¿±êµü´úÆ÷ÀàĞÍ
+ */
+template <typename Iter_Form_, typename Iter_To_>
+struct is_equal_iterator<
+    Iter_Form_, Iter_To_,
+    std::void_t<std::enable_if_t<is_valid_iterator_v<Iter_Form_>>,
+                std::enable_if_t<is_valid_iterator_v<Iter_To_>>,
+                std::enable_if_t<std::is_convertible_v<Iter_Form_, Iter_To_>>>>
+    : std::true_type
+{
+};
+
+/**
+ * @brief µü´úÆ÷ÀàĞÍµÈ¼ÛĞÔ¼ì²éµÄ±àÒëÊ±³£Á¿
+ * @tparam Iter_Form Ô´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To Ä¿±êµü´úÆ÷ÀàĞÍ
+ */
+template <typename Iter_Form, typename Iter_To>
+inline constexpr bool is_equal_iterator_v =
+    is_equal_iterator<Iter_Form, Iter_To>::value;
+
+/**
+ * @brief ÓÃÓÚSFINAEµÄµü´úÆ÷ÀàĞÍµÈ¼ÛĞÔÀàĞÍ±ğÃû
+ * @tparam Iter_Form Ô´µü´úÆ÷ÀàĞÍ
+ * @tparam Iter_To Ä¿±êµü´úÆ÷ÀàĞÍ
+ */
+template <typename Iter_Form, typename Iter_To>
+using is_equal_iterator_t =
+    std::enable_if_t<is_equal_iterator_v<Iter_Form, Iter_To>>;
+
+/**
+ * @brief ÀàĞÍÏàÍ¬ĞÔ¼ì²éµÄSFINAE¸¨ÖúÀàĞÍ
+ * @tparam Type_1_ µÚÒ»¸öÀàĞÍ
+ * @tparam Type_2_ µÚ¶ş¸öÀàĞÍ
+ */
+template <typename Type_1_, typename Type_2_>
+using is_same_t = std::enable_if_t<std::is_same_v<Type_1_, Type_2_>>;
+
+/**
+ * @brief ÕûÊıÀàĞÍ×î´óÖµ³£Á¿Ä£°å
+ * @tparam T ÕûÊıÀàĞÍ£¬Í¨¹ıSFINAEÏŞÖÆ
+ */
+template <typename T, typename = std::enable_if_t<std::is_integral_v<T>>>
+inline constexpr T max = std::numeric_limits<T>::max();
+
+/**
+ * @brief ¼ì²éÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬µÄ¸¨Öúº¯ÊıÄ£°å
+ *
+ * ¸Ãº¯ÊıÍ¨¹ıÔª×éºÍË÷ÒıĞòÁĞÕ¹¿ª£¬ÔÚ±àÒëÊ±¼ì²éËùÓĞÏàÁÚµÄÁ½¸öÀàĞÍÊÇ·ñÏàÍ¬¡£
+ * Ê¹ÓÃÕÛµş±í´ïÊ½ºÍstd::tuple_element_tÀ´»ñÈ¡Ã¿¶ÔÀàĞÍ²¢½øĞĞ±È½Ï¡£
+ *
+ * @tparam T µÚÒ»¸öÀàĞÍ
+ * @tparam T1 µÚ¶ş¸öÀàĞÍ
+ * @tparam Ts Ê£ÓàµÄÀàĞÍ²ÎÊı°ü
+ * @tparam U Ë÷ÒıĞòÁĞµÄË÷ÒıÖµ£¨·ÇÀàĞÍÄ£°å²ÎÊı°ü£©
+ * @param seq Ë÷ÒıĞòÁĞ£¬ÓÃÓÚÕ¹¿ª¼ì²éÃ¿¶ÔÀàĞÍ
+ * @return bool ËùÓĞÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬
+ */
+template <typename T, typename T1, typename... Ts, std::size_t... U>
+bool check_adjacent_pairs(std::index_sequence<U...>)
+{
+  using type = std::tuple<T, T1, Ts...>;
+
+  return ((std::is_same_v<std::tuple_element_t<(U * 2), type>,
+                          std::tuple_element_t<(U * 2) + 1, type>>) &&
+          ...);
+}
+
+/**
+ * @brief ¼ì²éËùÓĞÏàÁÚµÄÁ½¸öÀàĞÍÊÇ·ñÏàÍ¬µÄÄ£°å½á¹¹Ìå
+ *
+ * ¸Ã½á¹¹ÌåÓÃÓÚÔÚ±àÒëÊ±¼ì²éËùÓĞÏàÁÚµÄÁ½¸öÄ£°å²ÎÊıÀàĞÍÊÇ·ñÏàÍ¬¡£
+ * ÒªÇó²ÎÊı¸öÊıÎªÅ¼Êı£¨³ıÁË0ºÍ1¸ö²ÎÊıµÄÇé¿öÍâ£©£¬Í¨¹ıµİ¹éºÍÄ£°åÔª±à³ÌÊµÏÖ¡£
+ *
+ * @tparam Ts Òª¼ì²éµÄÀàĞÍÁĞ±í
+ */
+template <typename... Ts>
+struct all_both_same;
+
+/**
+ * @brief ¿Õ²ÎÊı°üµÄÌØ»¯°æ±¾£¬¼Ì³Ğstd::true_type
+ *
+ * µ±Ã»ÓĞÀàĞÍ²ÎÊıÊ±£¬ÊÓÎª¿ÕÀàĞÍÓë¿ÕÀàĞÍ±È½Ï£¬½á¹ûÏàÍ¬¡£
+ * ÕâÖÖÇé¿öÂú×ã"ËùÓĞÏàÁÚ¶ÔÏàÍ¬"µÄÌõ¼ş¡£
+ */
+template <>
+struct all_both_same<> : std::true_type
+{
+};
+
+/**
+ * @brief µ¥¸öÀàĞÍ²ÎÊıµÄÌØ»¯°æ±¾£¬¼Ì³Ğstd::false_type
+ *
+ * µ¥¸öÀàĞÍ²ÎÊı±»ÊÓÎªÓëÒ»¸ö¿ÕÀàĞÍ½øĞĞ±È½Ï¡£
+ * ÓÉÓÚÈÎºÎ·Ç¿ÕÀàĞÍÓë¿ÕÀàĞÍ¶¼²»ÏàÍ¬£¬Òò´Ë²»Âú×ãÌõ¼ş¡£
+ */
+template <typename T>
+struct all_both_same<T> : std::false_type
+{
+};
+
+/**
+ * @brief Á½¸ö¼°ÒÔÉÏÀàĞÍ²ÎÊıµÄÖ÷Ä£°å
+ *
+ * Í¨¹ıµİ¹é¼ì²éÏàÁÚµÄÁ½¸öÀàĞÍÊÇ·ñÏàÍ¬À´È·¶¨½á¹û¡£
+ *
+ * @tparam T µÚÒ»¸öÀàĞÍ
+ * @tparam T1 µÚ¶ş¸öÀàĞÍ
+ * @tparam Ts Ê£ÓàµÄÀàĞÍ²ÎÊı°ü
+ */
+template <typename T, typename T1, typename... Ts>
+struct all_both_same<T, T1, Ts...>
+{
+private:
+  /**
+   * @brief ¼ì²éÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬µÄºËĞÄ·½·¨
+   *
+   * Ê¹ÓÃ¾²Ì¬¶ÏÑÔÈ·±£²ÎÊı¸öÊıÎªÅ¼Êı£¬È»ºóµİ¹é¼ì²éÃ¿¶ÔÏàÁÚÀàĞÍ¡£
+   *
+   * @return constexpr bool ËùÓĞÏàÁÚÀàĞÍ¶ÔÊÇ·ñÏàÍ¬
+   */
+  static constexpr bool check_pairs()
+  {
+    static_assert(static_cast<bool>(sizeof...(Ts) % 2),
+                  "The number of template parameter should be even");
+
+    if constexpr (sizeof...(Ts) == 0) {
+      return std::is_same_v<T, T1>;
+    }
+    else {
+      constexpr std::size_t count = sizeof...(Ts) + 2;
+      return check_adjacent_pairs<T, T1, Ts...>(
+          std::make_index_sequence<count / 2>{});
+    }
+  }
+
+public:
+  static constexpr bool value = check_pairs();
+};
+
+using std::false_type;
+using std::true_type;
+using std::tuple_size;
+using std::void_t;
+
+template <typename T, typename = void>
+struct is_tuple : false_type
+{
+};
+
+template <typename T>
+struct is_tuple<T, void_t<decltype(tuple_size<T>::value)>> : true_type
+{
+};
+
+template <typename T>
+static constexpr bool is_tuple_v = is_tuple<T>::value;
+
+using std::disjunction;
+using std::enable_if_t;
+using std::is_same;
+using std::tuple;
+
+template <typename Original, typename... Ts>
+struct has_same : disjunction<is_same<Original, Ts>...>
+{
+};
+/* //todo A support for tuple
+template <typename Original, typename Tuple,typename
+=enable_if_t<is_tuple_v<Tuple>>> struct has_same<Original,>
+{
+
+};
+*/
+template <typename Original, typename... Ts>
+static constexpr bool has_same_v = has_same<Original, Ts...>::value;
+
+}  // namespace ecs::util
+
+#endif

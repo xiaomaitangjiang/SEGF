@@ -1,6 +1,5 @@
 #pragma once
 
-#include <float.h>
 #include <type_traits>
 
 #include "../Base/iterator.hpp"
@@ -20,7 +19,7 @@ public:
   using pointer = typename basic_iterator::pointer;
   using reference = typename basic_iterator::reference;
 
-  using Storage=typename basic_iterator::Storage;
+  using Storage = typename basic_iterator::Storage;
 
 public:
   explicit basic_view_iterator() = default;
@@ -37,20 +36,20 @@ public:
 };
 
 /**
- * @brief è½»é‡çº§å®¹å™¨è§†å›¾ç±»ï¼Œæä¾›å¯¹å®¹å™¨çš„éæŒæœ‰å¼•ç”¨
+ * @brief ÇáÁ¿¼¶ÈİÆ÷ÊÓÍ¼Àà£¬Ìá¹©¶ÔÈİÆ÷µÄ·Ç³ÖÓĞÒıÓÃ
  *
- * æ­¤ç±»ä¸ºå®¹å™¨ç±»å‹æä¾›åªè¯»è§†å›¾ï¼Œè¦æ±‚ç›®æ ‡å®¹å™¨å¿…é¡»æä¾›æ ‡å‡†çš„ STL é£æ ¼è¿­ä»£å™¨ã€‚
- * è§†å›¾ä¸æ‹¥æœ‰å®¹å™¨æ•°æ®ï¼Œç”Ÿå‘½å‘¨æœŸå¿…é¡»çŸ­äºè¢«å¼•ç”¨çš„å®¹å™¨ã€‚
+ * ´ËÀàÎªÈİÆ÷ÀàĞÍÌá¹©Ö»¶ÁÊÓÍ¼£¬ÒªÇóÄ¿±êÈİÆ÷±ØĞëÌá¹©±ê×¼µÄ STL ·ç¸ñµü´úÆ÷¡£
+ * ÊÓÍ¼²»ÓµÓĞÈİÆ÷Êı¾İ£¬ÉúÃüÖÜÆÚ±ØĞë¶ÌÓÚ±»ÒıÓÃµÄÈİÆ÷¡£
  *
- * @tparam container  å®¹å™¨æ¨¡æ¿ç±»å‹ï¼ˆå¦‚ std::vector, std::listï¼‰
- * @tparam elements   å®¹å™¨æ¨¡æ¿æ‰€éœ€çš„å…ƒç´ ç±»å‹å‚æ•°åŒ…ï¼ˆå¦‚ int å¯¹äº
- * std::vector<int>ï¼‰
+ * @tparam container  ÈİÆ÷Ä£°åÀàĞÍ£¨Èç std::vector, std::list£©
+ * @tparam elements   ÈİÆ÷Ä£°åËùĞèµÄÔªËØÀàĞÍ²ÎÊı°ü£¨Èç int ¶ÔÓÚ
+ * std::vector<int>£©
  *
- * @note ä½¿ç”¨ static_assert ç¡®ä¿å®¹å™¨æ»¡è¶³è¿­ä»£å™¨è¦æ±‚ï¼š
- *       - å¿…é¡»æä¾›æœ‰æ•ˆçš„ `iterator` ç±»å‹æˆå‘˜
- *       - è¿­ä»£å™¨å¿…é¡»ç¬¦åˆ STL è¿­ä»£å™¨åŸºæœ¬è§„èŒƒ
+ * @note Ê¹ÓÃ static_assert È·±£ÈİÆ÷Âú×ãµü´úÆ÷ÒªÇó£º
+ *       - ±ØĞëÌá¹©ÓĞĞ§µÄ `iterator` ÀàĞÍ³ÉÔ±
+ *       - µü´úÆ÷±ØĞë·ûºÏ STL µü´úÆ÷»ù±¾¹æ·¶
  *
- * @note æ­¤ç±»åªèƒ½æä¾›å¯¹å•ä¸ªå®¹å™¨çš„éæŒæœ‰å¼•ç”¨
+ * @note ´ËÀàÖ»ÄÜÌá¹©¶Ôµ¥¸öÈİÆ÷µÄ·Ç³ÖÓĞÒıÓÃ
  *
  */
 template <template <typename... Args> typename container, typename... elements>
@@ -62,29 +61,29 @@ class basic_view
 
   using Iterator = basic_view_iterator<ValueType>;
 
-  using Iterator_Wapper=basic_view_iterator<typename Container_T::iterator>;
+  using Iterator_Wapper = basic_view_iterator<typename Container_T::iterator>;
 
   static_assert(util::is_valid_iterator_v<typename Container_T::iterator>,
                 "invalid container");
 
 public:
   /**
-   * @brief é€šè¿‡ç°æœ‰å®¹å™¨æ„é€ è§†å›¾
-   * @param reg è¢«å¼•ç”¨çš„ç›®æ ‡å®¹å™¨
-   * @warning è§†å›¾ä¸å»¶é•¿å®¹å™¨ç”Ÿå‘½å‘¨æœŸï¼Œè°ƒç”¨è€…éœ€ä¿è¯å®¹å™¨å­˜æ´»æ—¶é—´é•¿äºè§†å›¾
+   * @brief Í¨¹ıÏÖÓĞÈİÆ÷¹¹ÔìÊÓÍ¼
+   * @param reg ±»ÒıÓÃµÄÄ¿±êÈİÆ÷
+   * @warning ÊÓÍ¼²»ÑÓ³¤ÈİÆ÷ÉúÃüÖÜÆÚ£¬µ÷ÓÃÕßĞè±£Ö¤ÈİÆ÷´æ»îÊ±¼ä³¤ÓÚÊÓÍ¼
    */
   explicit basic_view(Container_T& reg) : reg_reference(reg) {}
 
   /**
-   * @brief åœ¨å®¹å™¨ä¸­æŸ¥æ‰¾æŒ‡å®šå…ƒç´ 
+   * @brief ÔÚÈİÆ÷ÖĞ²éÕÒÖ¸¶¨ÔªËØ
    *
-   * ä½¿ç”¨çº¿æ€§æœç´¢ç®—æ³•æŸ¥æ‰¾å…ƒç´ ï¼Œæ—¶é—´å¤æ‚åº¦ä¸º O(n)ã€‚æŸ¥æ‰¾è¿‡ç¨‹ä¸­ä½¿ç”¨å…ƒç´ çš„
-   * `operator==` è¿›è¡Œç›¸ç­‰æ€§æ¯”è¾ƒã€‚
+   * Ê¹ÓÃÏßĞÔËÑË÷Ëã·¨²éÕÒÔªËØ£¬Ê±¼ä¸´ÔÓ¶ÈÎª O(n)¡£²éÕÒ¹ı³ÌÖĞÊ¹ÓÃÔªËØµÄ
+   * `operator==` ½øĞĞÏàµÈĞÔ±È½Ï¡£
    *
-   * @param value è¦æŸ¥æ‰¾çš„ç›®æ ‡å…ƒç´ å€¼ï¼ˆå¸¸é‡å¼•ç”¨ä¼ é€’ï¼‰
-   * @return æŒ‡å‘ç¬¬ä¸€ä¸ªåŒ¹é…å…ƒç´ çš„è¿­ä»£å™¨ï¼Œè‹¥æœªæ‰¾åˆ°åˆ™è¿”å› end() è¿­ä»£å™¨
+   * @param value Òª²éÕÒµÄÄ¿±êÔªËØÖµ£¨³£Á¿ÒıÓÃ´«µİ£©
+   * @return Ö¸ÏòµÚÒ»¸öÆ¥ÅäÔªËØµÄµü´úÆ÷£¬ÈôÎ´ÕÒµ½Ôò·µ»Ø end() µü´úÆ÷
    *
-   * @note è¦æ±‚å®¹å™¨å…ƒç´ ç±»å‹æ”¯æŒç›¸ç­‰æ¯”è¾ƒï¼ˆequality comparableï¼‰
+   * @note ÒªÇóÈİÆ÷ÔªËØÀàĞÍÖ§³ÖÏàµÈ±È½Ï£¨equality comparable£©
    * @see end()
    */
   typename Container_T::iterator find(const ValueType& value) const noexcept
@@ -93,15 +92,15 @@ public:
   }
 
   /**
-   * @brief åœ¨å®¹å™¨ä¸­æŸ¥æ‰¾æŒ‡å®šå…ƒç´ 
+   * @brief ÔÚÈİÆ÷ÖĞ²éÕÒÖ¸¶¨ÔªËØ
    *
-   * ä½¿ç”¨çº¿æ€§æœç´¢ç®—æ³•æŸ¥æ‰¾å…ƒç´ ï¼Œæ—¶é—´å¤æ‚åº¦ä¸º O(n)ã€‚æŸ¥æ‰¾è¿‡ç¨‹ä¸­ä½¿ç”¨å…ƒç´ çš„
-   * `operator==` è¿›è¡Œç›¸ç­‰æ€§æ¯”è¾ƒã€‚
+   * Ê¹ÓÃÏßĞÔËÑË÷Ëã·¨²éÕÒÔªËØ£¬Ê±¼ä¸´ÔÓ¶ÈÎª O(n)¡£²éÕÒ¹ı³ÌÖĞÊ¹ÓÃÔªËØµÄ
+   * `operator==` ½øĞĞÏàµÈĞÔ±È½Ï¡£
    *
-   * @param pred è¦æŸ¥æ‰¾çš„ç›®æ ‡å…ƒç´ 
-   * @return æŒ‡å‘ç¬¬ä¸€ä¸ªåŒ¹é…å…ƒç´ çš„è¿­ä»£å™¨ï¼Œè‹¥æœªæ‰¾åˆ°åˆ™è¿”å› end() è¿­ä»£å™¨
+   * @param pred Òª²éÕÒµÄÄ¿±êÔªËØ
+   * @return Ö¸ÏòµÚÒ»¸öÆ¥ÅäÔªËØµÄµü´úÆ÷£¬ÈôÎ´ÕÒµ½Ôò·µ»Ø end() µü´úÆ÷
    *
-   * @note è¦æ±‚å®¹å™¨å…ƒç´ ç±»å‹æ”¯æŒç›¸ç­‰æ¯”è¾ƒï¼ˆequality comparableï¼‰
+   * @note ÒªÇóÈİÆ÷ÔªËØÀàĞÍÖ§³ÖÏàµÈ±È½Ï£¨equality comparable£©
    * @see end()
    */
   template <typename Predicate>
@@ -111,25 +110,34 @@ public:
   }
 
   /**
-   * @brief è·å–å®¹å™¨å¤´éƒ¨è¿­ä»£å™¨
+   * @brief »ñÈ¡ÈİÆ÷Í·²¿µü´úÆ÷
    *
-   * ä¸æ ‡å‡† STL å®¹å™¨ä¸€è‡´ï¼Œè¿”å›æŒ‡å‘å®¹å™¨å¤´éƒ¨çš„è¿­ä»£å™¨ã€‚
+   * Óë±ê×¼ STL ÈİÆ÷Ò»ÖÂ£¬·µ»ØÖ¸ÏòÈİÆ÷Í·²¿µÄµü´úÆ÷¡£
    */
-  Iterator_Wapper begin() const noexcept {
+  Iterator_Wapper begin() const noexcept
+  {
     return Iterator_Wapper(reg_reference.begin());
   }
 
   /**
-   * @brief è·å–å®¹å™¨å°¾åè¿­ä»£å™¨
+   * @brief »ñÈ¡ÈİÆ÷Î²ºóµü´úÆ÷
    *
-   * ä¸æ ‡å‡† STL å®¹å™¨ä¸€è‡´ï¼Œè¿”å›æŒ‡å‘å®¹å™¨æœ«å°¾çš„è¿­ä»£å™¨ï¼Œå¸¸ç”¨äºè¡¨ç¤ºæŸ¥æ‰¾å¤±è´¥ã€‚
+   * Óë±ê×¼ STL ÈİÆ÷Ò»ÖÂ£¬·µ»ØÖ¸ÏòÈİÆ÷Ä©Î²µÄµü´úÆ÷£¬³£ÓÃÓÚ±íÊ¾²éÕÒÊ§°Ü¡£
    */
-  Iterator_Wapper end() const noexcept {
+  Iterator_Wapper end() const noexcept
+  {
     return Iterator_Wapper(reg_reference.end());
   }
 
 private:
   Container_T& reg_reference;
 };
+
+
+
+
+
+
+
 
 }  // namespace ecs::view

@@ -78,5 +78,7 @@ namespace ecs::entity
         //static constexpr size_t page_size= ECS_PAGE_SIZE;
     };
     
+
+
 }  // namespace ecs::entity
 

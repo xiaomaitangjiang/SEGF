@@ -4,15 +4,15 @@
 #include <iterator>
 #include <type_traits>
 
-#include "util.hpp"
+#include "../util.hpp"
 
 namespace ecs::iterator {
 /**
- * @brief åŸºç¡€è¿­ä»£å™¨ç‰¹æ€§æ¨¡æ¿ç±»
- * @tparam T è¿­ä»£å™¨æˆ–å…ƒç´ ç±»å‹
- * @tparam Enabled ç”¨äºSFINAEçš„å¯ç”¨ç±»å‹ï¼ˆé»˜è®¤voidï¼‰
+ * @brief »ù´¡µü´úÆ÷ÌØĞÔÄ£°åÀà
+ * @tparam T µü´úÆ÷»òÔªËØÀàĞÍ
+ * @tparam Enabled ÓÃÓÚSFINAEµÄÆôÓÃÀàĞÍ£¨Ä¬ÈÏvoid£©
  *
- * æ­¤æ¨¡æ¿ç±»é€šè¿‡SFINAEæŠ€æœ¯ä¸ºè¿­ä»£å™¨å’Œæ™®é€šæŒ‡é’ˆç±»å‹æä¾›ç»Ÿä¸€çš„ç±»å‹ç‰¹æ€§æ¥å£ã€‚
+ * ´ËÄ£°åÀàÍ¨¹ıSFINAE¼¼ÊõÎªµü´úÆ÷ºÍÆÕÍ¨Ö¸ÕëÀàĞÍÌá¹©Í³Ò»µÄÀàĞÍÌØĞÔ½Ó¿Ú¡£
  */
 template <typename T, typename = void>
 class basic_iterator_traits
@@ -20,10 +20,10 @@ class basic_iterator_traits
 };
 
 /**
- * @brief è¿­ä»£å™¨ç±»å‹çš„ç‰¹æ€§ç‰¹åŒ–
- * @tparam T è¿­ä»£å™¨ç±»å‹ï¼ˆå¿…é¡»æ»¡è¶³ecs::util::is_iterator_vï¼‰
+ * @brief µü´úÆ÷ÀàĞÍµÄÌØĞÔÌØ»¯
+ * @tparam T µü´úÆ÷ÀàĞÍ£¨±ØĞëÂú×ãecs::util::is_iterator_v£©
  *
- * å½“Tä¸ºè¿­ä»£å™¨ç±»å‹æ—¶ï¼Œç›´æ¥æå–è¿­ä»£å™¨çš„åŸç”Ÿç±»å‹å®šä¹‰ã€‚
+ * µ±TÎªµü´úÆ÷ÀàĞÍÊ±£¬Ö±½ÓÌáÈ¡µü´úÆ÷µÄÔ­ÉúÀàĞÍ¶¨Òå¡£
  */
 template <typename T>
 class basic_iterator_traits<T, std::enable_if_t<ecs::util::is_iterator_v<T>>>
@@ -37,11 +37,11 @@ public:
 };
 
 /**
- * @brief éè¿­ä»£å™¨ç±»å‹çš„ç‰¹æ€§ç‰¹åŒ–ï¼ˆå¤„ç†æŒ‡é’ˆç±»å‹ï¼‰
- * @tparam T å…ƒç´ ç±»å‹ï¼ˆéè¿­ä»£å™¨ï¼‰
+ * @brief ·Çµü´úÆ÷ÀàĞÍµÄÌØĞÔÌØ»¯£¨´¦ÀíÖ¸ÕëÀàĞÍ£©
+ * @tparam T ÔªËØÀàĞÍ£¨·Çµü´úÆ÷£©
  *
- * å½“Tä¸ºéè¿­ä»£å™¨ç±»å‹æ—¶ï¼Œé»˜è®¤å®šä¹‰ä¸ºéšæœºè®¿é—®è¿­ä»£å™¨ç‰¹æ€§ï¼Œ
- * å¹¶é€‚é…æŒ‡é’ˆç›¸å…³çš„ç±»å‹å®šä¹‰ã€‚
+ * µ±TÎª·Çµü´úÆ÷ÀàĞÍÊ±£¬Ä¬ÈÏ¶¨ÒåÎªËæ»ú·ÃÎÊµü´úÆ÷ÌØĞÔ£¬
+ * ²¢ÊÊÅäÖ¸ÕëÏà¹ØµÄÀàĞÍ¶¨Òå¡£
  */
 template <typename T>
 class basic_iterator_traits<T, std::enable_if_t<!ecs::util::is_iterator_v<T>>>
@@ -52,6 +52,25 @@ public:
   using difference_type = ptrdiff_t;
   using pointer = T*;
   using reference = T&;
+};
+
+/**
+ * @brief ÈİÆ÷µÄÌØĞÔÌØ»¯
+ * @tparam T ÈİÆ÷ÀàĞÍ
+ *
+ * µ±TÎªÈİÆ÷Ê±£¬Ö±½ÓÌáÈ¡ÈİÆ÷µÄÀàĞÍ¶¨Òå£¬
+ * ²¢ÊÊÅäÖ¸ÕëÏà¹ØµÄÀàĞÍ¶¨Òå¡£
+ * Î´Íê³É
+ */
+template <typename T>
+class basic_iterator_traits<T, std::enable_if_t<std::is_class_v<T>>>
+{
+public:
+  using iterator_category = typename T::iterator::iterator_category;
+  using value_type = typename T::iterator::value_type;
+  using difference_type = typename T::iterator::difference_type;
+  using pointer = typename T::iterator::pointer;
+  using reference = typename T::iterator::reference;
 };
 
 template <typename T>

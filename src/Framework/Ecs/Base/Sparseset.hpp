@@ -269,8 +269,8 @@ public:
    * @param mov Source sparse set to move from
    * @post Source sparse set is left in valid but unspecified state
    */
-  basic_sparseset(basic_sparseset &&mov) noexcept
-      : density(std::move(mov.density)), sparse(std::move(mov.sparse))
+  basic_sparseset(basic_sparseset &&other) noexcept
+      : density(std::move(other.density)), sparse(std::move(other.sparse)),back_entity(other.back_entity)
   {
   }
 
@@ -278,14 +278,15 @@ public:
 
   /**
    * @brief Move assignment operator
-   * @param mov Source sparse set to move from
+   * @param other Source sparse set to move from
    * @return Reference to this object
    * @post Source sparse set is left in valid but unspecified state
    */
-  basic_sparseset &operator=(basic_sparseset &&mov) noexcept
+  basic_sparseset &operator=(basic_sparseset &&other) noexcept
   {
-    density = std::move(mov.density);
-    sparse = std::move(mov.sparse);
+    density = std::move(other.density);
+    sparse = std::move(other.sparse);
+    back_entity= other.back_entity;
     return *this;
   }
 
@@ -419,9 +420,6 @@ class SparseSet
   using Iterator = basic_sparseset_iterator<T>;
 
 public:
-  friend class basic_sparseset_iterator<Entity_T>;
-
-public:
   SparseSet() : root_sparseset(new sparseset()) {}
 
   SparseSet(SparseSet &copy) = delete;
@@ -449,7 +447,7 @@ public:
   template <typename... T>
   void emplace_back(const T... args)
   {
-    (root_sparseset->add(args), ...);
+    (root_sparseset.add(args), ...);
   }
 
   /**
@@ -462,23 +460,23 @@ public:
   template <typename... T>
   void try_emplace(const Entity_T entity, T... args)
   {
-    if (!(root_sparseset->contain(entity))) {
+    if (!(root_sparseset.contain(entity))) {
       emplace_back(entity);
     }
     try_emplace(args...);
   }
 
   /// Clear all entities from the sparse set
-  void clear() { root_sparseset->clear(); }
+  void clear() { root_sparseset.clear(); }
 
   /// @return Current number of entities in the set
-  std::size_t size() { return root_sparseset->size(); }
+  std::size_t size() { return root_sparseset.size(); }
 
   /**
    * @brief Resize underlying sparse storage
    * @param length New capacity for sparse index
    */
-  void resize(std::size_t length) { root_sparseset->resize(length); }
+  void resize(std::size_t length) { root_sparseset.resize(length); }
 
   /**
    * @brief Remove multiple entities in batch
@@ -488,7 +486,7 @@ public:
   template <typename... T>
   void erase(const T... args)
   {
-    (root_sparseset->erase(args), ...);
+    (root_sparseset.erase(args), ...);
   }
 
   /**
@@ -497,7 +495,7 @@ public:
    * @return Reference to the entity in dense storage
    * @warning Undefined behavior if entity doesn't exist
    */
-  Entity_T find(const Entity_T entity) { return root_sparseset->find(entity); }
+  Entity_T find(const Entity_T entity) { return root_sparseset.find(entity); }
 
   /**
    * @brief Safe entity lookup
@@ -506,7 +504,7 @@ public:
    */
   std::optional<Entity_T> try_find(const Entity_T entity)
   {
-    return root_sparseset->try_find(entity);
+    return root_sparseset.try_find(entity);
   }
 
   /**
@@ -516,21 +514,21 @@ public:
    */
   std::size_t get_index(const Entity_T entity)
   {
-    root_sparseset->get_index(entity);
+    root_sparseset.get_index(entity);
   }
 
   /// @return Iterator to beginning of dense storage
-  auto begin() { return root_sparseset->begin(); }
+  auto begin() { return root_sparseset.begin(); }
 
   /// @return Iterator to end of dense storage
-  auto end() { return root_sparseset->end(); }
+  auto end() { return root_sparseset.end(); }
 
 private:
   /// Terminator for recursive try_emplace
   void try_emplace() {}
 
 private:
-  std::unique_ptr<sparseset> root_sparseset;
+  sparseset root_sparseset;
 };
 
 }  // namespace ecs::basic_type
